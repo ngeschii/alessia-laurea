@@ -18,7 +18,8 @@
       --zabka-ink: #0F2418;
     }
 
-    * {
+    /* Reset box-sizing completo per tutti gli elementi e pseudo-elementi */
+    *, *::before, *::after {
       box-sizing: border-box;
     }
 
@@ -32,7 +33,7 @@
       overflow-x: hidden;
     }
 
-    /* Layer pioggia pomodori kawaii in background */
+    /* Layer di sfondo per la pioggia continua di pomodori kawaii */
     #tomatoRainLayer {
       position: fixed;
       inset: 0;
@@ -41,7 +42,7 @@
       z-index: 5;
     }
 
-    /* Layer pop-up in primo piano sopra il riquadro AWARIA SYSTEMU */
+    /* Layer in primo piano per l'esplosione fluida dal centro */
     #tomatoPopupLayer {
       position: fixed;
       inset: 0;
@@ -60,15 +61,14 @@
       filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25));
     }
 
+    /* Pomodori dell'esplosione gestiti frame per frame via requestAnimationFrame */
     .tomato-popup {
       position: fixed;
       left: 0;
       top: 0;
       will-change: transform, opacity;
-      animation-name: tomatoExplodeAndDisperse;
-      animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-      animation-fill-mode: forwards;
-      filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.28));
+      pointer-events: none;
+      filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.22));
     }
 
     .tomato-drop.paused {
@@ -84,29 +84,6 @@
       }
       100% {
         transform: translate3d(calc(var(--drift-x, 18px) * -0.5), 112vh, 0) rotate(var(--rot-end, -12deg));
-      }
-    }
-
-    @keyframes tomatoExplodeAndDisperse {
-      0% {
-        opacity: 0;
-        transform: translate3d(0, 0, 0) scale(0.25) rotate(var(--burst-rot-start, -15deg));
-      }
-      18% {
-        opacity: 1;
-        transform: translate3d(calc(var(--burst-x, 0px) * 0.65), calc(var(--burst-y, -110px) * 0.92), 0) scale(1.14) rotate(var(--burst-rot-mid, 16deg));
-      }
-      52% {
-        opacity: 0.92;
-        transform: translate3d(calc(var(--burst-x, 0px) * 1.18), calc(var(--burst-y, -110px) * 0.45 + 32px), 0) scale(1) rotate(var(--burst-rot-end, 34deg));
-      }
-      82% {
-        opacity: 0.45;
-        transform: translate3d(calc(var(--burst-x, 0px) * 1.55), calc(var(--burst-y, -110px) * -0.05 + 115px), 0) scale(0.84) rotate(calc(var(--burst-rot-end, 34deg) * 1.4));
-      }
-      100% {
-        opacity: 0;
-        transform: translate3d(calc(var(--burst-x, 0px) * 1.78), calc(var(--burst-y, -110px) * -0.2 + 185px), 0) scale(0.68) rotate(calc(var(--burst-rot-end, 34deg) * 1.65));
       }
     }
 
@@ -166,7 +143,6 @@
       transform: translateY(1px);
     }
 
-    /* Stile coupon istituzionale Żabka */
     .zabka-coupon-card {
       background: var(--zabka-cream);
       border: 2px solid var(--zabka-lime);
@@ -197,7 +173,6 @@
       right: -13px;
     }
 
-    /* Codice a barre */
     .barcode-bars {
       height: 54px;
       background-image: repeating-linear-gradient(
@@ -221,7 +196,6 @@
       );
     }
 
-    /* Area disegno touch-friendly */
     #hotdogCanvas {
       touch-action: none;
       display: block;
@@ -231,8 +205,8 @@
     }
 
     .color-swatch {
-      width: 38px;
-      height: 38px;
+      width: 34px;
+      height: 34px;
       border-radius: 9999px;
       border: 3px solid #FFFFFF;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
@@ -240,19 +214,23 @@
     }
 
     .color-swatch.active {
-      transform: scale(1.14);
+      transform: scale(1.12);
       box-shadow: 0 0 0 3px var(--zabka-green), 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    .stroke-btn.active {
+      background-color: #006633;
+      color: #FFFFFF;
     }
   </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between relative">
-  <!-- Contenitore pioggia di pomodori kawaii -->
+  <!-- Contenitore pioggia pomodori kawaii -->
   <div id="tomatoRainLayer" aria-hidden="true"></div>
-
-  <!-- Contenitore esplosione pop-up sopra il riquadro AWARIA SYSTEMU -->
+  <!-- Contenitore esplosione pomodori in primo piano -->
   <div id="tomatoPopupLayer" aria-hidden="true"></div>
 
-  <!-- Barra superiore istituzionale Żabka -->
+  <!-- Intestazione superiore Żabka -->
   <header class="relative z-20 w-full max-w-4xl mx-auto px-4 pt-4 pb-2 flex items-center justify-between gap-3">
     <div class="inline-flex items-center gap-2.5 bg-white/95 text-[#004723] px-3.5 py-2 rounded-2xl shadow-md">
       <span class="zabka-badge-mark inline-flex items-center justify-center w-8 h-8 text-lg">ż</span>
@@ -262,63 +240,42 @@
       </div>
     </div>
 
-    <!-- Controlli pomodori presenti in alto a destra nella prima pagina -->
+    <!-- Controlli pomodori visibili nella schermata iniziale -->
     <div id="persistentTomatoControls" class="flex items-center gap-2">
-      <button
-        id="btnPauseTomatoes"
-        type="button"
-        class="zabka-btn-ghost px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer"
-      >
+      <button id="btnPauseTomatoes" type="button" class="zabka-btn-ghost px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer">
         Pausa pomodori
       </button>
-      <button
-        id="btnMoreTomatoes"
-        type="button"
-        class="zabka-btn-lime px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer"
-      >
+      <button id="btnMoreTomatoes" type="button" class="zabka-btn-lime px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer">
         Più pomodori
       </button>
     </div>
   </header>
 
-  <!-- Contenitore principale delle fasi -->
+  <!-- Contenitore centrale delle varie fasi -->
   <main class="relative z-10 flex-1 w-full max-w-2xl mx-auto px-4 py-6 flex flex-col items-center justify-center">
-    <!-- FASE 1: AWARIA SYSTEMU -->
-    <section
-      id="phaseAwaria"
-      class="animate-pop w-full bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-10 text-center shadow-2xl border border-white/60"
-    >
+    <!-- Fase 1: Avviso iniziale di avaria -->
+    <section id="phaseAwaria" class="animate-pop w-full bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-10 text-center shadow-2xl border border-white/60">
       <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#006633]/10 text-[#006633] text-xs font-extrabold uppercase tracking-widest mb-4">
         <span>Komunikat techniczny</span>
         <span>•</span>
         <span>Żabka</span>
       </div>
-
       <h1 class="text-4xl sm:text-6xl font-black tracking-tight text-[#004723] leading-none mb-4">
         AWARIA SYSTEMU
       </h1>
-
       <p class="text-lg sm:text-xl font-bold text-[#0F2418] mb-2">
         Ritenta, sarai più fortunata la prossima volta
       </p>
       <p class="text-sm sm:text-base font-semibold text-[#006633]/85 mb-8">
         Spróbuj ponownie, może następnym razem się uda!
       </p>
-
-      <button
-        id="btnRetryAwaria"
-        type="button"
-        class="zabka-btn-lime w-full sm:w-auto px-8 py-4 rounded-2xl text-base sm:text-lg font-black uppercase tracking-wide cursor-pointer"
-      >
+      <button id="btnRetryAwaria" type="button" class="zabka-btn-lime w-full sm:w-auto px-8 py-4 rounded-2xl text-base sm:text-lg font-black uppercase tracking-wide cursor-pointer">
         Riprova / Spróbuj ponownie
       </button>
     </section>
 
-    <!-- FASE 2: CARICAMENTO -->
-    <section
-      id="phaseLoading"
-      class="hidden animate-pop w-full bg-white/95 backdrop-blur-md rounded-3xl p-8 sm:p-12 text-center shadow-2xl border border-white/60"
-    >
+    <!-- Fase 2: Caricamento prima della prova -->
+    <section id="phaseLoading" class="hidden animate-pop w-full bg-white/95 backdrop-blur-md rounded-3xl p-8 sm:p-12 text-center shadow-2xl border border-white/60">
       <div class="w-14 h-14 mx-auto mb-5 rounded-full border-4 border-[#80C342]/35 border-t-[#006633] animate-spin"></div>
       <h2 class="text-2xl sm:text-3xl font-black text-[#004723] tracking-tight">
         Caricamento
@@ -328,11 +285,8 @@
       </p>
     </section>
 
-    <!-- FASE 3: PROVA DI DISEGNO -->
-    <section
-      id="phaseChallenge"
-      class="hidden animate-pop w-full bg-white/95 backdrop-blur-md rounded-3xl p-5 sm:p-8 shadow-2xl border border-white/60"
-    >
+    <!-- Fase 3: Prova di disegno -->
+    <section id="phaseChallenge" class="hidden animate-pop w-full bg-white/95 backdrop-blur-md rounded-3xl p-5 sm:p-8 shadow-2xl border border-white/60">
       <div class="text-center mb-5">
         <span class="inline-block px-3 py-1 rounded-full bg-[#80C342]/25 text-[#004723] text-xs font-extrabold uppercase tracking-wider mb-2">
           Weryfikacja artystyczna
@@ -341,58 +295,50 @@
           Aspetta, prima devi superare questa prova
         </h2>
         <p class="text-sm sm:text-base font-medium text-[#0F2418] leading-relaxed">
-          Ciao alessia, da oggi sei una biologa ambientale, ma resti innanzitutto un'artista. Disegna un hot dog di Żabka con la Golden Mayo (perché sappiamo essere la salsa più buona del mondo) per sbloccare il tuo coupon ufficiale.
+          Ciao Alessia, da oggi sei ufficialmente una biologa ambientale, ma resti un'artista!!<br>
+          Disegna un hot dog di Żabka con la golden mayo ( la salsa più buona del mondo) per sbloccare il tuo coupon ufficiale.
         </p>
       </div>
 
-      <!-- Palette colori e strumenti essenziali -->
+      <!-- Barra strumenti: colori, spessore tratto e pulisci -->
       <div class="flex flex-wrap items-center justify-between gap-3 mb-3 px-1">
-        <div id="colorPalette" class="flex items-center gap-2.5" role="group" aria-label="Colori per disegnare">
+        <div id="colorPalette" class="flex items-center gap-2" role="group" aria-label="Colori per disegnare">
           <button type="button" class="color-swatch active cursor-pointer" data-color="#E7CFA4" style="background:#E7CFA4;" aria-label="Colore 1"></button>
           <button type="button" class="color-swatch cursor-pointer" data-color="#7A4928" style="background:#7A4928;" aria-label="Colore 2"></button>
           <button type="button" class="color-swatch cursor-pointer" data-color="#E57A86" style="background:#E57A86;" aria-label="Colore 3"></button>
           <button type="button" class="color-swatch cursor-pointer" data-color="#F7E37A" style="background:#F7E37A;" aria-label="Colore 4"></button>
         </div>
 
-        <button
-          id="btnClearCanvas"
-          type="button"
-          class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#006633]/10 text-[#004723] hover:bg-[#006633]/20 transition cursor-pointer"
-        >
+        <div id="strokeThicknessGroup" class="inline-flex items-center rounded-xl bg-[#006633]/10 p-1 gap-1" role="group" aria-label="Spessore del tratto">
+          <button type="button" class="stroke-btn px-2.5 py-1 rounded-lg text-xs font-bold text-[#004723] transition cursor-pointer" data-size="4">Sottile</button>
+          <button type="button" class="stroke-btn active px-2.5 py-1 rounded-lg text-xs font-bold text-[#004723] transition cursor-pointer" data-size="9">Medio</button>
+          <button type="button" class="stroke-btn px-2.5 py-1 rounded-lg text-xs font-bold text-[#004723] transition cursor-pointer" data-size="16">Spesso</button>
+        </div>
+
+        <button id="btnClearCanvas" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#006633]/10 text-[#004723] hover:bg-[#006633]/20 transition cursor-pointer">
           Pulisci
         </button>
       </div>
 
-      <!-- Area disegno con scritta centrale "Disegna qui" -->
+      <!-- Canvas interattivo di disegno -->
       <div class="relative rounded-2xl border-2 border-dashed border-[#006633]/35 bg-[#FCFDFB] overflow-hidden mb-5">
         <canvas id="hotdogCanvas"></canvas>
-        <div
-          id="canvasPromptOverlay"
-          class="pointer-events-none absolute inset-0 flex items-center justify-center select-none transition-opacity duration-200"
-        >
+        <div id="canvasPromptOverlay" class="pointer-events-none absolute inset-0 flex items-center justify-center select-none transition-opacity duration-200">
           <span class="text-lg sm:text-xl font-extrabold text-[#006633]/40 tracking-wide">
             Disegna qui
           </span>
         </div>
       </div>
 
-      <!-- Unico tasto di sblocco richiesto -->
       <div class="flex justify-center">
-        <button
-          id="btnUnlockCoupon"
-          type="button"
-          class="zabka-btn-lime w-full sm:w-auto px-8 py-4 rounded-2xl text-base font-black uppercase tracking-wide cursor-pointer"
-        >
+        <button id="btnUnlockCoupon" type="button" class="zabka-btn-lime w-full sm:w-auto px-8 py-4 rounded-2xl text-base font-black uppercase tracking-wide cursor-pointer">
           Sblocca il coupon
         </button>
       </div>
     </section>
 
-    <!-- FASE 4: CARICAMENTO COUPON -->
-    <section
-      id="phaseCouponLoading"
-      class="hidden animate-pop w-full bg-white/95 backdrop-blur-md rounded-3xl p-8 sm:p-12 text-center shadow-2xl border border-white/60"
-    >
+    <!-- Fase 4: Generazione coupon -->
+    <section id="phaseCouponLoading" class="hidden animate-pop w-full bg-white/95 backdrop-blur-md rounded-3xl p-8 sm:p-12 text-center shadow-2xl border border-white/60">
       <div class="w-14 h-14 mx-auto mb-5 rounded-full border-4 border-[#80C342]/35 border-t-[#006633] animate-spin"></div>
       <h2 class="text-2xl sm:text-3xl font-black text-[#004723] tracking-tight">
         Caricamento
@@ -402,12 +348,8 @@
       </p>
     </section>
 
-    <!-- FASE 5: COUPON UFFICIALE ŻABKA -->
-    <section
-      id="phaseCoupon"
-      class="hidden animate-pop zabka-coupon-card w-full p-6 sm:p-9"
-    >
-      <!-- Intestazione coupon -->
+    <!-- Fase 5: Coupon ufficiale -->
+    <section id="phaseCoupon" class="hidden animate-pop zabka-coupon-card w-full p-6 sm:p-9">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-[#006633]/25 pb-4 mb-6">
         <div class="flex items-center gap-2.5">
           <span class="zabka-badge-mark inline-flex items-center justify-center w-9 h-9 text-xl">ż</span>
@@ -421,35 +363,22 @@
         </span>
       </div>
 
-      <!-- Blocco centrale vincita (sostituibile dopo il clic su Approfondisci) -->
-      <div id="couponHeroBlock" class="text-center py-4 px-2 rounded-2xl bg-white border border-[#006633]/15 shadow-sm mb-6">
-        <div
-          id="winHeadline"
-          class="text-2xl sm:text-4xl font-black text-[#004723] leading-tight flex flex-wrap items-baseline justify-center gap-x-2.5"
-        >
+      <div id="couponHeroBlock" class="text-center py-4 px-3 rounded-2xl bg-white border border-[#006633]/15 shadow-sm mb-6">
+        <div id="winHeadline" class="text-2xl sm:text-4xl font-black text-[#004723] leading-tight flex flex-wrap items-baseline justify-center gap-x-2.5">
           <span>Hai vinto</span>
           <span class="text-5xl sm:text-7xl font-black text-[#006633] leading-none">69</span>
           <span class="whitespace-nowrap">hot dog</span>
         </div>
 
-        <div
-          id="approfondisciMessage"
-          class="hidden text-base sm:text-lg font-extrabold text-[#004723] leading-relaxed"
-        ></div>
+        <div id="approfondisciMessage" class="hidden leading-relaxed"></div>
       </div>
 
-      <!-- Tasto Approfondisci subito sotto il blocco centrale -->
       <div class="flex flex-col items-center mb-7">
-        <button
-          id="btnApprofondisci"
-          type="button"
-          class="zabka-btn-lime px-7 py-3.5 rounded-2xl text-sm sm:text-base font-black uppercase tracking-wide cursor-pointer"
-        >
+        <button id="btnApprofondisci" type="button" class="zabka-btn-lime px-7 py-3.5 rounded-2xl text-sm sm:text-base font-black uppercase tracking-wide cursor-pointer">
           Approfondisci
         </button>
       </div>
 
-      <!-- Sezione codice kuponu promocja + codice a barre -->
       <div class="bg-white rounded-2xl p-4 sm:p-5 border border-[#006633]/20">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="text-left">
@@ -470,27 +399,21 @@
         </div>
       </div>
 
-      <!-- Riavvio discreto in basso -->
       <div class="mt-6 text-center">
-        <button
-          id="btnRestart"
-          type="button"
-          class="text-xs font-bold uppercase tracking-wider text-[#006633] underline hover:text-[#004723] cursor-pointer"
-        >
+        <button id="btnRestart" type="button" class="text-xs font-bold uppercase tracking-wider text-[#006633] underline hover:text-[#004723] cursor-pointer">
           Ricomincia dall'inizio
         </button>
       </div>
     </section>
   </main>
 
-  <!-- Footer istituzionale minimale -->
   <footer class="relative z-10 w-full text-center py-4 px-4 text-xs font-semibold text-white/80">
     żabka • Kupon promocyjny
   </footer>
 
   <script>
     (() => {
-      // Elementi DOM principali
+      // Riferimenti agli elementi principali dell'interfaccia
       const tomatoRainLayer = document.getElementById('tomatoRainLayer');
       const tomatoPopupLayer = document.getElementById('tomatoPopupLayer');
       const persistentTomatoControls = document.getElementById('persistentTomatoControls');
@@ -515,59 +438,56 @@
       const canvas = document.getElementById('hotdogCanvas');
       const canvasPromptOverlay = document.getElementById('canvasPromptOverlay');
       const colorSwatches = Array.from(document.querySelectorAll('.color-swatch'));
-
-      // Stato applicativo
+      const strokeButtons = Array.from(document.querySelectorAll('.stroke-btn'));
+      // Stato dell'applicazione, animazione frame-by-frame e timer
       let currentTomatoCount = 26;
       let isTomatoPaused = false;
-      const POPUP_BURST_COUNT = 54;
+      const POPUP_BURST_COUNT = 34;
       let loadingTimerId = null;
       let couponLoadingTimerId = null;
 
+      let activePopupParticles = [];
+      let popupRafId = null;
+      let lastPopupFrameTime = null;
+
       let activeColor = '#E7CFA4';
+      let activeStrokeSize = 9;
       let isDrawing = false;
       let strokes = [];
       let currentStroke = null;
+      let hasUnlockedApprofondisci = false;
 
-      // Messaggio mostrato al posto di "Hai vinto 69 hot dog" dopo il clic su "Approfondisci"
-      const APPROFONDISCI_TEXT =
-        'STAMM PAZZIANN, accattati chell ca vuò tu! Magari usa questi soldini per il quel tatuaggio dedicato alla Polonia che desideri da tempo.';
+      // Testi formattati su tre righe per il pulsante "Approfondisci"
+      const APPROFONDISCI_LINE_1 = 'STAMM PAZZIANN,';
+      const APPROFONDISCI_LINE_2 = "ACCATTAT CHELL CA VUO'";
+      const APPROFONDISCI_LINE_3 = 'Magari usa questi soldini per il quel tatuaggio dedicato alla Polonia che desideri da tempo ❤️.';
 
       /**
-       * Genera un pomodoro kawaii in formato SVG (felice oppure molto triste con lacrime).
+       * Costruisce l'SVG del pomodoro kawaii con espressione felice o triste.
        */
       function createKawaiiTomatoSvg(isSad) {
         const faceMarkup = isSad
           ? `
-            <!-- Occhi tristi -->
             <circle cx="38" cy="54" r="4.5" fill="#1F1313" />
             <circle cx="62" cy="54" r="4.5" fill="#1F1313" />
-            <!-- Sopracciglia tristi -->
             <path d="M32 47 Q38 43 43 47" stroke="#1F1313" stroke-width="2.6" stroke-linecap="round" fill="none" />
             <path d="M57 47 Q62 43 68 47" stroke="#1F1313" stroke-width="2.6" stroke-linecap="round" fill="none" />
-            <!-- Lacrime abbondanti -->
             <path d="M35 60 C31 66, 31 72, 35 74 C39 72, 39 66, 35 60 Z" fill="#4FC3F7" />
             <path d="M65 60 C61 66, 61 72, 65 74 C69 72, 69 66, 65 60 Z" fill="#4FC3F7" />
-            <!-- Bocca molto triste -->
             <path d="M41 69 Q50 60 59 69" stroke="#1F1313" stroke-width="3" stroke-linecap="round" fill="none" />
           `
           : `
-            <!-- Occhi felici -->
             <path d="M33 54 Q38 47 43 54" stroke="#1F1313" stroke-width="3" stroke-linecap="round" fill="none" />
             <path d="M57 54 Q62 47 67 54" stroke="#1F1313" stroke-width="3" stroke-linecap="round" fill="none" />
-            <!-- Guance rosse -->
             <ellipse cx="31" cy="60" rx="5" ry="3" fill="#FF8A80" opacity="0.7" />
             <ellipse cx="69" cy="60" rx="5" ry="3" fill="#FF8A80" opacity="0.7" />
-            <!-- Sorriso kawaii -->
             <path d="M41 61 Q50 70 59 61 Z" fill="#FFFFFF" stroke="#1F1313" stroke-width="2.5" stroke-linejoin="round" />
           `;
 
         return `
           <svg viewBox="0 0 100 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-            <!-- Corpo pomodoro -->
             <ellipse cx="50" cy="56" rx="38" ry="35" fill="#E53935" stroke="#8E1613" stroke-width="3" />
-            <!-- Riflesso lucido -->
             <ellipse cx="33" cy="39" rx="7" ry="4" transform="rotate(-25 33 39)" fill="#FF8A80" opacity="0.55" />
-            <!-- Picciolo verde Żabka -->
             <path d="M50 22 L42 12 L47 21 L34 19 L45 24 L37 30 L50 25 L63 30 L55 24 L66 19 L53 21 L58 12 Z"
                   fill="#80C342" stroke="#004723" stroke-width="2.2" stroke-linejoin="round" />
             ${faceMarkup}
@@ -576,13 +496,145 @@
       }
 
       /**
-       * Ricrea la pioggia di pomodori kawaii con il numero specificato.
+       * Lancia un'esplosione radiale fluida con Web Animations API e requestAnimationFrame.
+       */
+      function spawnTomatoPopupExplosion(count = POPUP_BURST_COUNT) {
+        if (!tomatoPopupLayer) return;
+
+        const awariaRect =
+          phaseAwaria && !phaseAwaria.classList.contains('hidden')
+            ? phaseAwaria.getBoundingClientRect()
+            : null;
+
+        const originX = awariaRect
+          ? awariaRect.left + awariaRect.width / 2
+          : window.innerWidth / 2;
+        const originY = awariaRect
+          ? awariaRect.top + awariaRect.height * 0.45
+          : window.innerHeight * 0.45;
+        const boxW = awariaRect ? awariaRect.width : Math.min(window.innerWidth * 0.85, 560);
+        const boxH = awariaRect ? awariaRect.height : 280;
+
+        const fragment = document.createDocumentFragment();
+        const spawnedItems = [];
+
+        for (let i = 0; i < count; i++) {
+          const el = document.createElement('div');
+          el.className = 'tomato-popup';
+
+          const size = Math.round(40 + Math.random() * 22);
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.24;
+          const power = 0.75 + Math.random() * 0.6;
+          const burstX = Math.cos(angle) * Math.min(boxW * 0.9, 320) * power;
+          const burstY = Math.sin(angle) * Math.min(boxH * 0.74, 165) * power - 20;
+
+          const rotStart = (Math.random() - 0.5) * 16;
+          const rotEnd = rotStart + (Math.random() - 0.5) * 44;
+          const duration = Math.round(1700 + Math.random() * 450);
+
+          el.style.width = `${size}px`;
+          el.style.height = `${size}px`;
+          el.style.left = `${(originX - size / 2).toFixed(2)}px`;
+          el.style.top = `${(originY - size / 2).toFixed(2)}px`;
+          el.style.opacity = '0';
+          el.style.transform = `translate3d(0px, 0px, 0px) scale(0.62) rotate(${rotStart.toFixed(1)}deg)`;
+
+          const isSad = Math.random() < 0.55;
+          el.innerHTML = createKawaiiTomatoSvg(isSad);
+
+          fragment.appendChild(el);
+          spawnedItems.push({
+            el,
+            burstX,
+            burstY,
+            rotStart,
+            rotEnd,
+            duration
+          });
+        }
+
+        tomatoPopupLayer.appendChild(fragment);
+
+        // Avvia le animazioni nel frame successivo per evitare qualsiasi scatto iniziale
+        requestAnimationFrame(() => {
+          spawnedItems.forEach(({ el, burstX, burstY, rotStart, rotEnd, duration }) => {
+            if (!el.isConnected) return;
+
+            const midX = burstX * 1.16;
+            const midY = burstY * 0.88 + 18;
+            const midRot = rotStart + (rotEnd - rotStart) * 0.45;
+
+            const endX = burstX * 1.52;
+            const endY = burstY * 0.35 + 145;
+
+            try {
+              const anim = el.animate(
+                [
+                  {
+                    opacity: 0,
+                    transform: `translate3d(0px, 0px, 0px) scale(0.62) rotate(${rotStart.toFixed(1)}deg)`,
+                    offset: 0
+                  },
+                  {
+                    opacity: 1,
+                    transform: `translate3d(${burstX.toFixed(1)}px, ${burstY.toFixed(1)}px, 0px) scale(1.06) rotate(${((rotStart + rotEnd) * 0.25).toFixed(1)}deg)`,
+                    offset: 0.24
+                  },
+                  {
+                    opacity: 0.85,
+                    transform: `translate3d(${midX.toFixed(1)}px, ${midY.toFixed(1)}px, 0px) scale(0.98) rotate(${midRot.toFixed(1)}deg)`,
+                    offset: 0.58
+                  },
+                  {
+                    opacity: 0,
+                    transform: `translate3d(${endX.toFixed(1)}px, ${endY.toFixed(1)}px, 0px) scale(0.76) rotate(${rotEnd.toFixed(1)}deg)`,
+                    offset: 1
+                  }
+                ],
+                {
+                  duration,
+                  easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                  fill: 'forwards'
+                }
+              );
+
+              activePopupAnimations.add(anim);
+
+              const cleanup = () => {
+                activePopupAnimations.delete(anim);
+                if (el.isConnected) {
+                  el.remove();
+                }
+              };
+
+              anim.addEventListener('finish', cleanup, { once: true });
+              anim.addEventListener('cancel', cleanup, { once: true });
+            } catch (_) {
+              // Fallback sicuro se Web Animations API non è disponibile
+              el.style.opacity = '1';
+              el.style.transition = `transform ${duration}ms cubic-bezier(0.22, 1, 0.36, 1), opacity ${duration}ms ease-out`;
+              el.style.transform = `translate3d(${endX.toFixed(1)}px, ${endY.toFixed(1)}px, 0px) scale(0.76) rotate(${rotEnd.toFixed(1)}deg)`;
+              el.style.opacity = '0';
+              window.setTimeout(() => {
+                if (el.isConnected) el.remove();
+              }, duration + 80);
+            }
+          });
+        });
+      }
+
+      /**
+       * Ricrea la pioggia continua di pomodori kawaii con il numero indicato.
        */
       function renderTomatoRain(count) {
         if (!tomatoRainLayer) return;
+
+        const safeCount = Math.max(0, Math.min(count, 220));
         tomatoRainLayer.innerHTML = '';
 
-        for (let i = 0; i < count; i++) {
+        const fragment = document.createDocumentFragment();
+
+        for (let i = 0; i < safeCount; i++) {
           const el = document.createElement('div');
           el.className = 'tomato-drop' + (isTomatoPaused ? ' paused' : '');
 
@@ -608,13 +660,128 @@
           const isSad = Math.random() < 0.55;
           el.innerHTML = createKawaiiTomatoSvg(isSad);
 
-          tomatoRainLayer.appendChild(el);
+          fragment.appendChild(el);
+        }
+
+        tomatoRainLayer.appendChild(fragment);
+        currentTomatoCount = safeCount;
+      }
+
+      /**
+       * Crea un singolo elemento pomodoro per la pioggia continua.
+       */
+      function createSingleTomatoDrop() {
+        const el = document.createElement('div');
+        el.className = 'tomato-drop' + (isTomatoPaused ? ' paused' : '');
+
+        const size = Math.round(38 + Math.random() * 28);
+        const leftPercent = Math.random() * 96;
+        const duration = (4.5 + Math.random() * 5.5).toFixed(2);
+        const delay = (-Math.random() * 8).toFixed(2);
+        const driftX = `${Math.round((Math.random() - 0.5) * 70)}px`;
+        const rotStart = `${Math.round((Math.random() - 0.5) * 28)}deg`;
+        const rotMid = `${Math.round((Math.random() - 0.5) * 34)}deg`;
+        const rotEnd = `${Math.round((Math.random() - 0.5) * 36)}deg`;
+
+        el.style.width = `${size}px`;
+        el.style.height = `${size}px`;
+        el.style.left = `${leftPercent}%`;
+        el.style.animationDuration = `${duration}s`;
+        el.style.animationDelay = `${delay}s`;
+        el.style.setProperty('--drift-x', driftX);
+        el.style.setProperty('--rot-start', rotStart);
+        el.style.setProperty('--rot-mid', rotMid);
+        el.style.setProperty('--rot-end', rotEnd);
+
+        const isSad = Math.random() < 0.55;
+        el.innerHTML = createKawaiiTomatoSvg(isSad);
+        return el;
+      }
+
+      /**
+       * Sincronizza la pioggia di pomodori aggiungendo o rimuovendo solo la differenza
+       * senza ricreare i pomodori già in caduta, così non ci sono scatti.
+       */
+      function syncTomatoRain(targetCount) {
+        if (!tomatoRainLayer) return;
+
+        const existingDrops = Array.from(tomatoRainLayer.querySelectorAll('.tomato-drop'));
+        const currentDiff = targetCount - existingDrops.length;
+
+        if (currentDiff > 0) {
+          const fragment = document.createDocumentFragment();
+          for (let i = 0; i < currentDiff; i++) {
+            fragment.appendChild(createSingleTomatoDrop());
+          }
+          tomatoRainLayer.appendChild(fragment);
+        } else if (currentDiff < 0) {
+          const toRemove = existingDrops.slice(targetCount);
+          toRemove.forEach((drop) => drop.remove());
+        }
+
+        syncPauseButtonState();
+      }
+
+      /**
+       * Aggiorna lo stato delle particelle dell'esplosione con inerzia e dissolvenza continua.
+       */
+      function stepPopupExplosion(now) {
+        if (lastPopupFrameTime === null) {
+          lastPopupFrameTime = now;
+        }
+
+        // Limita dt per evitare salti se la scheda perde temporaneamente il focus
+        const dt = Math.min((now - lastPopupFrameTime) / 1000, 0.05);
+        lastPopupFrameTime = now;
+
+        const remaining = [];
+
+        for (let i = 0; i < activePopupParticles.length; i++) {
+          const p = activePopupParticles[i];
+          p.elapsed += dt;
+
+          if (p.elapsed >= p.duration) {
+            p.el.remove();
+            continue;
+          }
+
+          const progress = p.elapsed / p.duration;
+
+          // Decelerazione radiale fluida (inerzia) + lieve spinta verso il basso
+          const damping = Math.pow(0.24, dt);
+          p.vx *= damping;
+          p.vy = p.vy * damping + p.gravity * dt;
+
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.angle += p.angularVelocity * dt;
+
+          // Comparsa rapida nei primi istanti e dissolvenza graduale verso la fine
+          const fadeIn = Math.min(1, progress / 0.14);
+          const fadeOut = progress > 0.45 ? Math.max(0, 1 - (progress - 0.45) / 0.55) : 1;
+          const opacity = (fadeIn * fadeOut * 0.96).toFixed(3);
+
+          // Scala morbida senza rimbalzi bruschi
+          const scale = (0.72 + Math.min(1, progress / 0.25) * 0.28 - progress * 0.14).toFixed(3);
+
+          p.el.style.opacity = opacity;
+          p.el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) scale(${scale}) rotate(${p.angle.toFixed(1)}deg)`;
+
+          remaining.push(p);
+        }
+
+        activePopupParticles = remaining;
+
+        if (activePopupParticles.length > 0) {
+          popupRafId = window.requestAnimationFrame(stepPopupExplosion);
+        } else {
+          popupRafId = null;
+          lastPopupFrameTime = null;
         }
       }
 
       /**
-       * Lancia un'esplosione radiale di pomodori dal centro del riquadro AWARIA SYSTEMU
-       * che poi si disperde in primo piano, lasciando comunque scorrere la cascata.
+       * Lancia un'esplosione radiale fluida dal centro del riquadro AWARIA SYSTEMU.
        */
       function spawnTomatoPopupExplosion(count = POPUP_BURST_COUNT) {
         if (!tomatoPopupLayer) return;
@@ -624,54 +791,85 @@
             ? phaseAwaria.getBoundingClientRect()
             : null;
 
-        const originX = awariaRect
+        const centerX = awariaRect
           ? awariaRect.left + awariaRect.width / 2
           : window.innerWidth / 2;
-        const originY = awariaRect
-          ? awariaRect.top + awariaRect.height * 0.45
-          : window.innerHeight * 0.45;
-        const boxW = awariaRect ? awariaRect.width : Math.min(window.innerWidth * 0.85, 560);
-        const boxH = awariaRect ? awariaRect.height : 280;
+        const centerY = awariaRect
+          ? awariaRect.top + awariaRect.height * 0.46
+          : window.innerHeight * 0.46;
+
+        const fragment = document.createDocumentFragment();
 
         for (let i = 0; i < count; i++) {
           const el = document.createElement('div');
           el.className = 'tomato-popup';
 
-          const size = Math.round(42 + Math.random() * 28);
-          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.42;
-          const power = 0.72 + Math.random() * 0.85;
-          const burstX = Math.cos(angle) * Math.min(boxW * 0.98, 370) * power;
-          const burstY = Math.sin(angle) * Math.min(boxH * 0.82, 195) * power - 32;
+          const size = Math.round(42 + Math.random() * 22);
+          const startX = centerX - size / 2;
+          const startY = centerY - size / 2;
 
-          const duration = (1.45 + Math.random() * 0.55).toFixed(2);
-          const rotStart = `${Math.round((Math.random() - 0.5) * 28)}deg`;
-          const rotMid = `${Math.round((Math.random() - 0.5) * 55)}deg`;
-          const rotEnd = `${Math.round((Math.random() - 0.5) * 95)}deg`;
+          // Distribuzione angolare bilanciata con leggera variazione naturale
+          const baseAngle = (Math.PI * 2 * i) / count;
+          const angle = baseAngle + (Math.random() - 0.5) * 0.22;
+          const initialSpeed = 240 + Math.random() * 190;
+
+          const vx = Math.cos(angle) * initialSpeed * 1.15;
+          const vy = Math.sin(angle) * initialSpeed * 0.85 - 55;
+          const gravity = 155 + Math.random() * 65;
+
+          const initAngle = (Math.random() - 0.5) * 20;
+          const angularVelocity = (Math.random() - 0.5) * 58;
+          const duration = 1.55 + Math.random() * 0.45;
 
           el.style.width = `${size}px`;
           el.style.height = `${size}px`;
-          el.style.left = `${Math.round(originX - size / 2)}px`;
-          el.style.top = `${Math.round(originY - size / 2)}px`;
-          el.style.animationDuration = `${duration}s`;
-          el.style.setProperty('--burst-x', `${Math.round(burstX)}px`);
-          el.style.setProperty('--burst-y', `${Math.round(burstY)}px`);
-          el.style.setProperty('--burst-rot-start', rotStart);
-          el.style.setProperty('--burst-rot-mid', rotMid);
-          el.style.setProperty('--burst-rot-end', rotEnd);
+          el.style.opacity = '0';
+          el.style.transform = `translate3d(${startX.toFixed(1)}px, ${startY.toFixed(1)}px, 0) scale(0.72) rotate(${initAngle.toFixed(1)}deg)`;
 
           const isSad = Math.random() < 0.55;
           el.innerHTML = createKawaiiTomatoSvg(isSad);
 
-          tomatoPopupLayer.appendChild(el);
+          fragment.appendChild(el);
 
-          window.setTimeout(() => {
-            el.remove();
-          }, Math.ceil(parseFloat(duration) * 1000) + 120);
+          activePopupParticles.push({
+            el,
+            x: startX,
+            y: startY,
+            vx,
+            vy,
+            gravity,
+            angle: initAngle,
+            angularVelocity,
+            elapsed: 0,
+            duration
+          });
+        }
+
+        tomatoPopupLayer.appendChild(fragment);
+
+        if (popupRafId === null) {
+          lastPopupFrameTime = null;
+          popupRafId = window.requestAnimationFrame(stepPopupExplosion);
         }
       }
 
       /**
-       * Aggiorna lo stato visivo e l'animazione del tasto Pausa/Riprendi pomodori.
+       * Ripulisce immediatamente eventuali particelle di esplosione attive.
+       */
+      function clearPopupExplosion() {
+        if (popupRafId !== null) {
+          window.cancelAnimationFrame(popupRafId);
+          popupRafId = null;
+        }
+        lastPopupFrameTime = null;
+        activePopupParticles = [];
+        if (tomatoPopupLayer) {
+          tomatoPopupLayer.innerHTML = '';
+        }
+      }
+
+      /**
+       * Aggiorna il testo del pulsante pausa e lo stato delle animazioni in caduta.
        */
       function syncPauseButtonState() {
         if (!btnPauseTomatoes) return;
@@ -688,16 +886,16 @@
       }
 
       /**
-       * Fa esplodere il pop-up dal centro sopra AWARIA SYSTEMU e aumenta anche la cascata continua.
+       * Gestisce l'esplosione pop-up fluida e incrementa la pioggia senza scatti.
        */
       function handleMoreTomatoes() {
         spawnTomatoPopupExplosion(POPUP_BURST_COUNT);
         currentTomatoCount = Math.min(currentTomatoCount + 25, 220);
-        renderTomatoRain(currentTomatoCount);
+        syncTomatoRain(currentTomatoCount);
       }
 
       /**
-       * Alterna pausa e ripresa della pioggia di pomodori.
+       * Alterna la pausa della pioggia di pomodori.
        */
       function handleTogglePauseTomatoes() {
         isTomatoPaused = !isTomatoPaused;
@@ -705,13 +903,14 @@
       }
 
       /**
-       * Ripristina il blocco centrale del coupon su "Hai vinto 69 hot dog".
+       * Ripristina la visualizzazione iniziale del coupon su "Hai vinto 69 hot dog".
        */
       function resetCouponHeroText() {
+        hasUnlockedApprofondisci = false;
         if (winHeadline) winHeadline.classList.remove('hidden');
         if (approfondisciMessage) {
           approfondisciMessage.classList.add('hidden');
-          approfondisciMessage.textContent = '';
+          approfondisciMessage.innerHTML = '';
         }
         if (btnApprofondisci) {
           btnApprofondisci.classList.remove('hidden');
@@ -719,7 +918,7 @@
       }
 
       /**
-       * Mostra la fase indicata nascondendo le altre e aggiorna la visibilità dei controlli pomodori in alto a destra.
+       * Mostra la sezione attiva e nasconde le altre.
        */
       function showPhase(targetPhase) {
         const phases = [phaseAwaria, phaseLoading, phaseChallenge, phaseCouponLoading, phaseCoupon];
@@ -748,7 +947,7 @@
         clearTimeout(loadingTimerId);
         showPhase(phaseLoading);
         currentTomatoCount = Math.max(currentTomatoCount, 42);
-        renderTomatoRain(currentTomatoCount);
+        syncTomatoRain(currentTomatoCount);
 
         loadingTimerId = setTimeout(() => {
           showPhase(phaseChallenge);
@@ -757,7 +956,7 @@
       }
 
       /**
-       * Ridimensiona il canvas per schermi Retina/HiDPI e ridisegna i tratti salvati.
+       * Ridimensiona il canvas per schermi ad alta densità e ridisegna i tratti.
        */
       function redrawCanvasStrokes() {
         if (!canvas) return;
@@ -804,12 +1003,16 @@
       function onCanvasDown(evt) {
         if (!canvas) return;
         evt.preventDefault();
-        canvas.setPointerCapture(evt.pointerId);
+        try {
+          canvas.setPointerCapture(evt.pointerId);
+        } catch (_) {
+          // Ignora se il puntatore non supporta la cattura
+        }
         isDrawing = true;
         const pt = getCanvasPoint(evt);
         currentStroke = {
           color: activeColor,
-          size: activeColor === '#F7E37A' ? 8 : 11,
+          size: activeStrokeSize,
           points: [pt]
         };
         strokes.push(currentStroke);
@@ -832,7 +1035,7 @@
           try {
             canvas.releasePointerCapture(evt.pointerId);
           } catch (_) {
-            // Ignora se il pointer non era catturato
+            // Ignora se il puntatore non era catturato
           }
         }
       }
@@ -844,7 +1047,7 @@
       }
 
       /**
-       * Avvia il caricamento del coupon e poi mostra il coupon finale con 69 hot dog.
+       * Avvia la fase di generazione e mostra il coupon finale.
        */
       function unlockCouponFlow() {
         clearTimeout(couponLoadingTimerId);
@@ -852,7 +1055,7 @@
         showPhase(phaseCouponLoading);
 
         currentTomatoCount = Math.min(currentTomatoCount + 24, 110);
-        renderTomatoRain(currentTomatoCount);
+        syncTomatoRain(currentTomatoCount);
 
         couponLoadingTimerId = setTimeout(() => {
           showPhase(phaseCoupon);
@@ -860,58 +1063,112 @@
       }
 
       /**
-       * Sostituisce "Hai vinto 69 hot dog" con il messaggio dedicato al clic su Approfondisci.
+       * Mostra il messaggio formattato su tre righe e nasconde il pulsante Approfondisci.
        */
       function handleApprofondisci() {
+        if (hasUnlockedApprofondisci) return;
+        hasUnlockedApprofondisci = true;
+
         if (winHeadline) {
           winHeadline.classList.add('hidden');
         }
+
         if (approfondisciMessage) {
-          approfondisciMessage.textContent = APPROFONDISCI_TEXT;
+          approfondisciMessage.innerHTML = `
+            <div class="text-xl sm:text-2xl font-black text-[#004723] tracking-tight leading-snug">
+              ${APPROFONDISCI_LINE_1}
+            </div>
+            <div class="text-xl sm:text-2xl font-black text-[#004723] tracking-tight leading-snug mb-3">
+              ${APPROFONDISCI_LINE_2}
+            </div>
+            <div class="text-sm sm:text-base font-bold text-[#0F2418] leading-relaxed">
+              ${APPROFONDISCI_LINE_3}
+            </div>
+          `;
           approfondisciMessage.classList.remove('hidden');
         }
+
         if (btnApprofondisci) {
           btnApprofondisci.classList.add('hidden');
         }
       }
 
       /**
-       * Riporta la pagina all'inizio sulla schermata AWARIA SYSTEMU.
+       * Riporta l'intera esperienza allo stato iniziale.
        */
-      function restartFlow() {
+      function handleRestart() {
         clearTimeout(loadingTimerId);
         clearTimeout(couponLoadingTimerId);
-        if (tomatoPopupLayer) {
-          tomatoPopupLayer.innerHTML = '';
-        }
-        clearCanvas();
-        resetCouponHeroText();
+        clearPopupExplosion();
+
+        strokes = [];
+        currentStroke = null;
+        isDrawing = false;
         currentTomatoCount = 26;
         isTomatoPaused = false;
-        syncPauseButtonState();
-        renderTomatoRain(currentTomatoCount);
+
+        if (tomatoRainLayer) {
+          tomatoRainLayer.innerHTML = '';
+        }
+
+        resetCouponHeroText();
+        syncTomatoRain(currentTomatoCount);
         showPhase(phaseAwaria);
+        redrawCanvasStrokes();
       }
 
-      // Selezione colore palette
+      // Collegamento degli eventi ai pulsanti principali
+      if (btnRetryAwaria) {
+        btnRetryAwaria.addEventListener('click', startLoadingPhase);
+      }
+
+      if (btnClearCanvas) {
+        btnClearCanvas.addEventListener('click', clearCanvas);
+      }
+
+      if (btnUnlockCoupon) {
+        btnUnlockCoupon.addEventListener('click', unlockCouponFlow);
+      }
+
+      if (btnApprofondisci) {
+        btnApprofondisci.addEventListener('click', handleApprofondisci);
+      }
+
+      if (btnRestart) {
+        btnRestart.addEventListener('click', handleRestart);
+      }
+
+      if (btnPauseTomatoes) {
+        btnPauseTomatoes.addEventListener('click', handleTogglePauseTomatoes);
+      }
+
+      if (btnMoreTomatoes) {
+        btnMoreTomatoes.addEventListener('click', handleMoreTomatoes);
+      }
+
+      // Selezione colore nella palette
       colorSwatches.forEach((swatch) => {
         swatch.addEventListener('click', () => {
-          colorSwatches.forEach((s) => s.classList.remove('active'));
+          const color = swatch.getAttribute('data-color');
+          if (!color) return;
+          activeColor = color;
+          colorSwatches.forEach((item) => item.classList.remove('active'));
           swatch.classList.add('active');
-          activeColor = swatch.getAttribute('data-color') || '#E7CFA4';
         });
       });
 
-      // Listener pulsanti
-      if (btnMoreTomatoes) btnMoreTomatoes.addEventListener('click', handleMoreTomatoes);
-      if (btnPauseTomatoes) btnPauseTomatoes.addEventListener('click', handleTogglePauseTomatoes);
-      if (btnRetryAwaria) btnRetryAwaria.addEventListener('click', startLoadingPhase);
-      if (btnClearCanvas) btnClearCanvas.addEventListener('click', clearCanvas);
-      if (btnUnlockCoupon) btnUnlockCoupon.addEventListener('click', unlockCouponFlow);
-      if (btnApprofondisci) btnApprofondisci.addEventListener('click', handleApprofondisci);
-      if (btnRestart) btnRestart.addEventListener('click', restartFlow);
+      // Selezione spessore del tratto (Sottile / Medio / Spesso)
+      strokeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const parsedSize = parseInt(btn.getAttribute('data-size'), 10);
+          if (Number.isNaN(parsedSize)) return;
+          activeStrokeSize = parsedSize;
+          strokeButtons.forEach((item) => item.classList.remove('active'));
+          btn.classList.add('active');
+        });
+      });
 
-      // Listener disegno canvas
+      // Eventi pointer per disegnare sia con mouse che con touch/penna
       if (canvas) {
         canvas.addEventListener('pointerdown', onCanvasDown);
         canvas.addEventListener('pointermove', onCanvasMove);
@@ -919,16 +1176,15 @@
         canvas.addEventListener('pointercancel', onCanvasUp);
       }
 
+      // Ridimensionamento responsivo del canvas al cambio finestra
       window.addEventListener('resize', () => {
-        if (phaseChallenge && !phaseChallenge.classList.contains('hidden')) {
-          redrawCanvasStrokes();
-        }
+        redrawCanvasStrokes();
       });
 
-      // Avvio iniziale
-      resetCouponHeroText();
+      // Inizializzazione iniziale della pagina
+      syncTomatoRain(currentTomatoCount);
       showPhase(phaseAwaria);
-      renderTomatoRain(currentTomatoCount);
+      redrawCanvasStrokes();
     })();
   </script>
 </body>
