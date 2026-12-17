@@ -316,6 +316,17 @@
       </p>
     </section>
 
+    <!-- Fase 5b: Caricamento approfondimento coupon -->
+    <section id="phaseApprofondisciLoading" class="hidden animate-pop w-full bg-white/95 backdrop-blur-md rounded-3xl p-8 sm:p-12 text-center shadow-2xl border border-white/60">
+      <div class="w-14 h-14 mx-auto mb-5 rounded-full border-4 border-[#80C342]/35 border-t-[#006633] animate-spin"></div>
+      <h2 class="text-2xl sm:text-3xl font-black text-[#004723] tracking-tight">
+        Caricamento
+      </h2>
+      <p class="text-sm font-semibold text-[#0F2418]/70 mt-2">
+        Verifica dettagli kupon Żabka...
+      </p>
+    </section>
+
     <!-- Fase 5: Coupon ufficiale -->
     <section id="phaseCoupon" class="hidden animate-pop zabka-coupon-card w-full p-6 sm:p-9">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-[#006633]/25 pb-4 mb-6">
@@ -358,9 +369,9 @@
             </div>
           </div>
 
-          <div class="flex-1 max-w-xs sm:ml-auto">
-            <div class="barcode-bars rounded-md mb-1.5" aria-hidden="true"></div>
-            <div class="text-center font-mono text-xs sm:text-sm font-extrabold tracking-wider text-[#0F2418]">
+          <div class="w-full sm:w-fit sm:ml-auto max-w-full overflow-hidden">
+            <div class="barcode-bars w-full rounded-md mb-1.5" aria-hidden="true"></div>
+            <div class="w-full px-0.5 text-center font-mono text-[clamp(8.5px,2.35vw,11.5px)] font-extrabold tracking-tight text-[#0F2418] whitespace-nowrap leading-none">
               696969 • 17•12•2026 • 696969 • 110elote
             </div>
           </div>
@@ -397,6 +408,7 @@
       const phaseLoading = document.getElementById('phaseLoading');
       const phaseChallenge = document.getElementById('phaseChallenge');
       const phaseCouponLoading = document.getElementById('phaseCouponLoading');
+      const phaseApprofondisciLoading = document.getElementById('phaseApprofondisciLoading');
       const phaseCoupon = document.getElementById('phaseCoupon');
 
       const btnRetryAwaria = document.getElementById('btnRetryAwaria');
@@ -425,7 +437,7 @@
       let isTomatoPaused = false;
       let loadingTimerId = null;
       let couponLoadingTimerId = null;
-
+      let approfondisciLoadingTimerId = null;
       let viewportWidth = window.innerWidth;
       let viewportHeight = window.innerHeight;
       let rainParticles = [];
@@ -883,7 +895,14 @@
        * Mostra la sezione attiva e nasconde le altre.
        */
       function showPhase(targetPhase) {
-        const phases = [phaseAwaria, phaseLoading, phaseChallenge, phaseCouponLoading, phaseCoupon];
+        const phases = [
+          phaseAwaria,
+          phaseLoading,
+          phaseChallenge,
+          phaseCouponLoading,
+          phaseApprofondisciLoading,
+          phaseCoupon
+        ];
         phases.forEach((phase) => {
           if (!phase) return;
           if (phase === targetPhase) {
@@ -902,156 +921,221 @@
         }
       }
 
+      // =========================================================================
+      // LOGICA DISEGNO HOT DOG E TRANSIZIONI TRA LE FASI
+      // =========================================================================
+
       /**
-       * Avvia la fase di caricamento e poi passa alla prova di disegno.
+       * Mostra o nasconde la scritta guida "Disegna qui" sul canvas.
        */
-      function startLoadingPhase() {
-        clearTimeout(loadingTimerId);
-        showPhase(phaseLoading);
-        syncTomatoRain(Math.max(currentTomatoCount, 42), true);
-
-        loadingTimerId = setTimeout(() => {
-          showPhase(phaseChallenge);
-          redrawCanvasStrokes();
-        }, 1600);
+      function updateCanvasPrompt() {
+        if (!canvasPromptOverlay) return;
+        const hasDrawing = strokes.length > 0 || (currentStroke && currentStroke.points.length > 0);
+        canvasPromptOverlay.style.opacity = hasDrawing ? '0' : '1';
       }
 
-      // =========================================================================
-      // CANVAS INTERATTIVO DI DISEGNO (HOT DOG ŻABKA)
-      // =========================================================================
-      function redrawCanvasStrokes() {
-        if (!canvas) return;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-
-        const rect = canvas.getBoundingClientRect();
-        const dpr = window.devicePixelRatio || 1;
-        const width = Math.max(1, Math.round(rect.width));
-        const height = Math.max(1, Math.round(rect.height));
-
-        canvas.width = Math.round(width * dpr);
-        canvas.height = Math.round(height * dpr);
-
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-
-        strokes.forEach((stroke) => {
-          if (!stroke.points.length) return;
-          ctx.strokeStyle = stroke.color;
-          ctx.lineWidth = stroke.size;
-          ctx.beginPath();
-          ctx.moveTo(stroke.points[0].x, stroke.points[0].y);
-          for (let i = 1; i < stroke.points.length; i++) {
-            ctx.lineTo(stroke.points[i].x, stroke.points[i].y);
-          }
-          ctx.stroke();
-        });
-
-        if (canvasPromptOverlay) {
-          canvasPromptOverlay.style.opacity = strokes.length > 0 ? '0' : '1';
-        }
-      }
-
-      function getCanvasPoint(evt) {
+      /**
+       * Converte le coordinate del puntatore in coordinate relative al canvas.
+       */
+      function getCanvasPoint(event) {
         const rect = canvas.getBoundingClientRect();
         return {
-          x: evt.clientX - rect.left,
-          y: evt.clientY - rect.top
+          x: event.clientX - rect.left,
+          y: event.clientY - rect.top
         };
       }
 
-      function onCanvasDown(evt) {
+      /**
+       * Ridimensiona il canvas di disegno in base al contenitore e ridisegna tutti i tratti.
+       */
+      function redrawCanvasStrokes() {
         if (!canvas) return;
-        evt.preventDefault();
-        try {
-          canvas.setPointerCapture(evt.pointerId);
-        } catch (_) {
-          // Ignora se il puntatore non supporta la cattura
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) {
+          updateCanvasPrompt();
+          return;
         }
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const targetWidth = Math.round(rect.width * dpr);
+        const targetHeight = Math.round(rect.height * dpr);
+
+        if (canvas.width !== targetWidth || canvas.height !== targetHeight) {
+          canvas.width = targetWidth;
+          canvas.height = targetHeight;
+        }
+
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, rect.width, rect.height);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        const allStrokes = currentStroke ? [...strokes, currentStroke] : strokes;
+
+        for (let i = 0; i < allStrokes.length; i++) {
+          const stroke = allStrokes[i];
+          if (!stroke.points.length) continue;
+
+          ctx.strokeStyle = stroke.color;
+          ctx.fillStyle = stroke.color;
+          ctx.lineWidth = stroke.size;
+
+          if (stroke.points.length === 1) {
+            ctx.beginPath();
+            ctx.arc(stroke.points[0].x, stroke.points[0].y, stroke.size * 0.5, 0, Math.PI * 2);
+            ctx.fill();
+            continue;
+          }
+
+          ctx.beginPath();
+          ctx.moveTo(stroke.points[0].x, stroke.points[0].y);
+          for (let j = 1; j < stroke.points.length; j++) {
+            ctx.lineTo(stroke.points[j].x, stroke.points[j].y);
+          }
+          ctx.stroke();
+        }
+
+        updateCanvasPrompt();
+      }
+
+      /**
+       * Inizio del tratto (mouse o touch).
+       */
+      function onCanvasDown(event) {
+        if (!canvas) return;
+        event.preventDefault();
+        if (typeof canvas.setPointerCapture === 'function') {
+          try {
+            canvas.setPointerCapture(event.pointerId);
+          } catch (_) {
+            // Ignora se il pointer capture non è supportato
+          }
+        }
+
         isDrawing = true;
-        const pt = getCanvasPoint(evt);
+        const pt = getCanvasPoint(event);
         currentStroke = {
           color: activeColor,
           size: activeStrokeSize,
           points: [pt]
         };
-        strokes.push(currentStroke);
         redrawCanvasStrokes();
       }
 
-      function onCanvasMove(evt) {
+      /**
+       * Continuazione del tratto durante il trascinamento.
+       */
+      function onCanvasMove(event) {
         if (!isDrawing || !currentStroke) return;
-        evt.preventDefault();
-        const pt = getCanvasPoint(evt);
-        currentStroke.points.push(pt);
+        event.preventDefault();
+        currentStroke.points.push(getCanvasPoint(event));
         redrawCanvasStrokes();
       }
 
-      function onCanvasUp(evt) {
+      /**
+       * Conclusione del tratto corrente.
+       */
+      function onCanvasUp(event) {
         if (!isDrawing) return;
-        isDrawing = false;
-        currentStroke = null;
-        if (canvas && evt && evt.pointerId !== undefined) {
+        if (event && typeof canvas.releasePointerCapture === 'function') {
           try {
-            canvas.releasePointerCapture(evt.pointerId);
+            canvas.releasePointerCapture(event.pointerId);
           } catch (_) {
-            // Ignora se il puntatore non era catturato
+            // Ignora se già rilasciato
           }
         }
-      }
 
-      function clearCanvas() {
-        strokes = [];
+        isDrawing = false;
+        if (currentStroke && currentStroke.points.length > 0) {
+          strokes.push(currentStroke);
+        }
         currentStroke = null;
         redrawCanvasStrokes();
       }
 
       /**
-       * Avvia la fase di generazione e mostra il coupon finale.
+       * Pulisce completamente il canvas di disegno.
+       */
+      function clearCanvas() {
+        strokes = [];
+        currentStroke = null;
+        isDrawing = false;
+        redrawCanvasStrokes();
+      }
+
+      /**
+       * Passa dalla schermata AWARIA al caricamento e poi alla prova di disegno.
+       */
+      function startLoadingPhase() {
+        clearTimeout(loadingTimerId);
+        clearTimeout(couponLoadingTimerId);
+        clearTimeout(approfondisciLoadingTimerId);
+
+        showPhase(phaseLoading);
+
+        loadingTimerId = setTimeout(() => {
+          showPhase(phaseChallenge);
+          window.requestAnimationFrame(() => {
+            redrawCanvasStrokes();
+          });
+        }, 1400);
+      }
+
+      /**
+       * Mostra il caricamento del coupon e poi sblocca la schermata del coupon ufficiale.
        */
       function unlockCouponFlow() {
         clearTimeout(couponLoadingTimerId);
-        resetCouponHeroText();
+        clearTimeout(approfondisciLoadingTimerId);
+
         showPhase(phaseCouponLoading);
 
-        syncTomatoRain(Math.min(currentTomatoCount + 24, 110), true);
-
         couponLoadingTimerId = setTimeout(() => {
+          resetCouponHeroText();
           showPhase(phaseCoupon);
         }, 1600);
       }
 
       /**
-       * Mostra il messaggio formattato su tre righe con STAMM PAZZIANN, e
-       * ACCATTAT CHELL CA VUO' grandi e della stessa dimensione.
+       * Avvia la fase di caricamento e poi mostra il messaggio formattato su tre righe
+       * con STAMM PAZZIANN, e ACCATTAT CHELL CA VUO' grandi e della stessa dimensione.
        */
       function handleApprofondisci() {
         if (hasUnlockedApprofondisci) return;
         hasUnlockedApprofondisci = true;
 
-        if (winHeadline) {
-          winHeadline.classList.add('hidden');
-        }
+        clearTimeout(approfondisciLoadingTimerId);
+        showPhase(phaseApprofondisciLoading);
 
-        if (approfondisciMessage) {
-          approfondisciMessage.innerHTML = `
-            <div class="text-3xl sm:text-4xl font-black text-[#004723] tracking-tight leading-tight mb-1">
-              ${APPROFONDISCI_LINE_1}
-            </div>
-            <div class="text-3xl sm:text-4xl font-black text-[#004723] tracking-tight leading-tight mb-3">
-              ${APPROFONDISCI_LINE_2}
-            </div>
-            <div class="text-sm sm:text-base font-bold text-[#0F2418] leading-relaxed">
-              ${APPROFONDISCI_LINE_3}
-            </div>
-          `;
-          approfondisciMessage.classList.remove('hidden');
-        }
+        approfondisciLoadingTimerId = setTimeout(() => {
+          if (winHeadline) {
+            winHeadline.classList.add('hidden');
+          }
 
-        if (btnApprofondisci) {
-          btnApprofondisci.classList.add('hidden');
-        }
+          if (approfondisciMessage) {
+            approfondisciMessage.innerHTML = `
+              <div class="text-3xl sm:text-4xl font-black text-[#004723] tracking-tight leading-tight mb-1">
+                ${APPROFONDISCI_LINE_1}
+              </div>
+              <div class="text-3xl sm:text-4xl font-black text-[#004723] tracking-tight leading-tight mb-3">
+                ${APPROFONDISCI_LINE_2}
+              </div>
+              <div class="text-sm sm:text-base font-bold text-[#0F2418] leading-relaxed">
+                ${APPROFONDISCI_LINE_3}
+              </div>
+            `;
+            approfondisciMessage.classList.remove('hidden');
+          }
+
+          if (btnApprofondisci) {
+            btnApprofondisci.classList.add('hidden');
+          }
+
+          showPhase(phaseCoupon);
+        }, 1600);
       }
 
       /**
@@ -1060,6 +1144,7 @@
       function handleRestart() {
         clearTimeout(loadingTimerId);
         clearTimeout(couponLoadingTimerId);
+        clearTimeout(approfondisciLoadingTimerId);
         clearPopupExplosion();
 
         strokes = [];
