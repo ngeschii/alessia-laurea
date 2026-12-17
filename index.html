@@ -328,7 +328,7 @@
     </section>
 
     <!-- Fase 5: Coupon ufficiale -->
-    <section id="phaseCoupon" class="hidden animate-pop zabka-coupon-card w-full p-6 sm:p-9">
+    <section id="phaseCoupon" class="hidden animate-pop zabka-coupon-card w-full p-5 sm:p-9">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-[#006633]/25 pb-4 mb-6">
         <div class="flex items-center gap-2.5">
           <span class="zabka-badge-mark inline-flex items-center justify-center w-9 h-9 text-xl">ż</span>
@@ -342,11 +342,11 @@
         </span>
       </div>
 
-      <div id="couponHeroBlock" class="text-center py-5 px-4 rounded-2xl bg-white border border-[#006633]/15 shadow-sm mb-6">
-        <div id="winHeadline" class="text-2xl sm:text-4xl font-black text-[#004723] leading-tight flex flex-wrap items-baseline justify-center gap-x-2.5">
+      <div id="couponHeroBlock" class="text-center py-5 px-2 sm:px-4 rounded-2xl bg-white border border-[#006633]/15 shadow-sm mb-6 overflow-hidden">
+        <div id="winHeadline" class="text-[clamp(16px,5.8vw,36px)] sm:text-4xl font-black text-[#004723] leading-tight flex flex-nowrap items-baseline justify-center gap-x-1.5 sm:gap-x-2.5 whitespace-nowrap">
           <span>Hai vinto</span>
-          <span class="text-5xl sm:text-7xl font-black text-[#006633] leading-none">69</span>
-          <span class="whitespace-nowrap">hot dog</span>
+          <span class="text-[clamp(32px,11vw,72px)] sm:text-7xl font-black text-[#006633] leading-none">69</span>
+          <span>hot dog</span>
         </div>
 
         <div id="approfondisciMessage" class="hidden leading-relaxed"></div>
@@ -1117,13 +1117,13 @@
 
           if (approfondisciMessage) {
             approfondisciMessage.innerHTML = `
-              <div class="text-3xl sm:text-4xl font-black text-[#004723] tracking-tight leading-tight mb-1">
+              <div class="text-[clamp(16px,5.6vw,36px)] sm:text-4xl font-black text-[#004723] tracking-[-0.03em] sm:tracking-tight leading-tight whitespace-nowrap mb-1">
                 ${APPROFONDISCI_LINE_1}
               </div>
-              <div class="text-3xl sm:text-4xl font-black text-[#004723] tracking-tight leading-tight mb-3">
+              <div class="text-[clamp(16px,5.6vw,36px)] sm:text-4xl font-black text-[#004723] tracking-[-0.03em] sm:tracking-tight leading-tight whitespace-nowrap mb-3">
                 ${APPROFONDISCI_LINE_2}
               </div>
-              <div class="text-sm sm:text-base font-bold text-[#0F2418] leading-relaxed">
+              <div class="text-sm sm:text-base font-bold text-[#0F2418] leading-relaxed px-1.5 sm:px-0">
                 ${APPROFONDISCI_LINE_3}
               </div>
             `;
@@ -1139,29 +1139,32 @@
       }
 
       /**
-       * Riporta l'intera esperienza allo stato iniziale.
+       * Ripristina l'intera esperienza allo stato iniziale.
        */
-      function handleRestart() {
+      function restartExperience() {
         clearTimeout(loadingTimerId);
         clearTimeout(couponLoadingTimerId);
         clearTimeout(approfondisciLoadingTimerId);
-        clearPopupExplosion();
 
-        strokes = [];
-        currentStroke = null;
-        isDrawing = false;
         isTomatoPaused = false;
-        rainParticles = [];
-
-        resetCouponHeroText();
+        clearPopupExplosion();
         syncTomatoRain(INITIAL_TOMATO_COUNT, false);
+        clearCanvas();
+        resetCouponHeroText();
         showPhase(phaseAwaria);
-        redrawCanvasStrokes();
       }
 
       // =========================================================================
-      // COLLEGAMENTO EVENTI
+      // COLLEGAMENTO EVENTI INTERFACCIA E CANVAS
       // =========================================================================
+      if (btnPauseTomatoes) {
+        btnPauseTomatoes.addEventListener('click', handleTogglePauseTomatoes);
+      }
+
+      if (btnMoreTomatoes) {
+        btnMoreTomatoes.addEventListener('click', handleMoreTomatoes);
+      }
+
       if (btnRetryAwaria) {
         btnRetryAwaria.addEventListener('click', startLoadingPhase);
       }
@@ -1179,61 +1182,67 @@
       }
 
       if (btnRestart) {
-        btnRestart.addEventListener('click', handleRestart);
+        btnRestart.addEventListener('click', restartExperience);
       }
 
-      if (btnPauseTomatoes) {
-        btnPauseTomatoes.addEventListener('click', handleTogglePauseTomatoes);
-      }
-
-      if (btnMoreTomatoes) {
-        btnMoreTomatoes.addEventListener('click', handleMoreTomatoes);
-      }
-
-      // Selezione colore nella palette
+      // Selezione colore per il disegno
       colorSwatches.forEach((swatch) => {
         swatch.addEventListener('click', () => {
-          const color = swatch.getAttribute('data-color');
-          if (!color) return;
-          activeColor = color;
-          colorSwatches.forEach((item) => item.classList.remove('active'));
+          const chosenColor = swatch.getAttribute('data-color');
+          if (!chosenColor) return;
+          activeColor = chosenColor;
+          colorSwatches.forEach((btn) => btn.classList.remove('active'));
           swatch.classList.add('active');
         });
       });
 
-      // Selezione spessore del tratto (Sottile / Medio / Spesso)
+      // Selezione spessore del tratto
       strokeButtons.forEach((btn) => {
         btn.addEventListener('click', () => {
-          const parsedSize = parseInt(btn.getAttribute('data-size'), 10);
-          if (Number.isNaN(parsedSize)) return;
-          activeStrokeSize = parsedSize;
+          const chosenSize = Number(btn.getAttribute('data-size'));
+          if (!Number.isFinite(chosenSize) || chosenSize <= 0) return;
+          activeStrokeSize = chosenSize;
           strokeButtons.forEach((item) => item.classList.remove('active'));
           btn.classList.add('active');
         });
       });
 
-      // Eventi pointer per disegnare sia con mouse che con touch/penna
+      // Eventi puntatore (mouse e touch) sul canvas di disegno
       if (canvas) {
         canvas.addEventListener('pointerdown', onCanvasDown);
         canvas.addEventListener('pointermove', onCanvasMove);
         canvas.addEventListener('pointerup', onCanvasUp);
         canvas.addEventListener('pointercancel', onCanvasUp);
+        canvas.addEventListener('lostpointercapture', onCanvasUp);
       }
 
-      // Ridimensionamento responsivo di tutti i canvas al cambio finestra
+      // Adattamento responsive al ridimensionamento della finestra
       window.addEventListener('resize', () => {
         resizeTomatoCanvases();
-        redrawCanvasStrokes();
+        if (phaseChallenge && !phaseChallenge.classList.contains('hidden')) {
+          redrawCanvasStrokes();
+        }
       });
 
-      // Avvio completo al caricamento della pagina
-      window.onload = function () {
+      // =========================================================================
+      // AVVIO APPLICAZIONE
+      // =========================================================================
+      let engineStarted = false;
+
+      function initApp() {
+        if (engineStarted) return;
+        engineStarted = true;
         resizeTomatoCanvases();
         syncTomatoRain(INITIAL_TOMATO_COUNT, false);
         showPhase(phaseAwaria);
-        redrawCanvasStrokes();
         window.requestAnimationFrame(tickTomatoEngine);
-      };
+      }
+
+      if (document.readyState === 'complete') {
+        initApp();
+      } else {
+        window.addEventListener('load', initApp, { once: true });
+      }
     })();
   </script>
 </body>
